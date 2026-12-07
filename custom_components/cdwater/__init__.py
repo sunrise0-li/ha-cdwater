@@ -121,7 +121,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: CdWaterConfigEntry) -> b
             )
             seen["_icon_registered"] = True
 
-    # 预创建设备：默认名"成都自来水"+ 集成自带图标（不覆盖用户在 UI 的手动改名）
+    # 预创建设备：默认名"成都自来水"（不覆盖用户在 UI 的手动改名）。
+    # 注：新版 HA 设备图片已从设备注册表移除，图标请在设备页用铅笔按钮上传一次，
+    # 图片文件可通过集成提供的 /cdwater/icon.png 获取。
     device_registry = dr.async_get(hass)
     device_entry = device_registry.async_get_or_create(
         config_entry_id=entry.entry_id,
@@ -130,15 +132,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: CdWaterConfigEntry) -> b
         model="居民水表户",
     )
     if not device_entry.name_by_user:
-        picture_url = f"/{DOMAIN}/icon.png"
-        try:
-            device_registry.async_update_device(
-                device_entry.id, name=coordinator.display_name, picture_url=picture_url
-            )
-        except TypeError:  # 兼容旧版本参数名
-            device_registry.async_update_device(
-                device_entry.id, name=coordinator.display_name, picture=picture_url
-            )
+        device_registry.async_update_device(
+            device_entry.id, name=coordinator.display_name
+        )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
