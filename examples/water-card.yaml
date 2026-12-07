@@ -1,0 +1,143 @@
+# 成都自来水费看板卡片（照燃气卡风格）
+# 布局：上行 = 左侧 4 张 mushroom 数字卡（zoom 0.6 整体缩放）+ 右侧 3 张信息卡
+#       下行 = 近 12 个账单月：用水量（柱）+ 水费（折线）
+# 注意：line 系列的 extend_to: false 必须保留，删掉后 tooltip 会只显示用水量一行
+# ⚠️ 实体 ID 以 HA 实体页面显示的为准，不同安装的 ID 可能不同，需按实际情况替换
+type: vertical-stack
+cards:
+  - type: horizontal-stack
+    cards:
+      # 左侧：数字卡网格
+      - type: grid
+        columns: 2
+        square: false
+        cards:
+          - type: custom:mushroom-template-card
+            entity: sensor.chengdu_zi_lai_shui_yu_fu_fei_yu_e
+            primary: '{{ states(entity) }} 元'
+            secondary: 预付费余额
+            icon: mdi:wallet
+            icon_color: blue
+            tap_action:
+              action: more-info
+          - type: custom:mushroom-template-card
+            entity: sensor.chengdu_zi_lai_shui_gong_ji_qian_fei
+            primary: '{{ states(entity) }} 元'
+            secondary: 共计欠费
+            icon: mdi:cash-remove
+            icon_color: "{{ 'red' if states(entity) | float(0) > 0 else 'green' }}"
+            tap_action:
+              action: more-info
+          - type: custom:mushroom-template-card
+            entity: sensor.chengdu_zi_lai_shui_shang_qi_yong_shui_liang
+            primary: '{{ states(entity) }} m³'
+            secondary: 上期用水量
+            icon: mdi:water
+            icon_color: orange
+            tap_action:
+              action: more-info
+          - type: custom:mushroom-template-card
+            entity: sensor.chengdu_zi_lai_shui_shang_qi_shui_fei
+            primary: '{{ states(entity) }} 元'
+            secondary: 上期水费
+            icon: mdi:currency-cny
+            icon_color: amber
+            tap_action:
+              action: more-info
+        card_mod:
+          style: |
+            :host {
+              flex: 2 !important;
+              zoom: 0.6;
+            }
+      # 右侧：信息卡竖排
+      - type: vertical-stack
+        cards:
+          - type: custom:mushroom-template-card
+            entity: sensor.chengdu_zi_lai_shui_ben_qi_biao_di_shu
+            primary: '{{ states(entity) }} m³'
+            secondary: 本期表底数
+            icon: mdi:counter
+            icon_color: teal
+            tap_action:
+              action: more-info
+          - type: custom:mushroom-template-card
+            entity: sensor.chengdu_zi_lai_shui_shang_qi_zhang_dan_yue
+            primary: '{{ states(entity) }}'
+            secondary: 上期账单月
+            icon: mdi:calendar-month
+            icon_color: blue
+            tap_action:
+              action: more-info
+          - type: custom:mushroom-template-card
+            entity: sensor.chengdu_zi_lai_shui_zhang_dan_ming_xi
+            primary: >-
+              {% set bills = state_attr(entity, 'bills') or [] %}
+              {{ bills[0].status if bills else '未知' }}
+            secondary: 缴费状态
+            icon: >-
+              {% set bills = state_attr(entity, 'bills') or [] %}
+              {% set st = bills[0].status if bills else '' %}
+              {{ 'mdi:check-circle' if '未' not in st else 'mdi:alert-circle' }}
+            icon_color: >-
+              {% set bills = state_attr(entity, 'bills') or [] %}
+              {% set st = bills[0].status if bills else '' %}
+              {{ 'green' if '未' not in st else 'red' }}
+            tap_action:
+              action: more-info
+        card_mod:
+          style: |
+            :host {
+              flex: 1 !important;
+              zoom: 0.6;
+            }
+  # 月度趋势：柱状（用水量）+ 折线（水费）
+  - type: custom:apexcharts-card
+    header:
+      title: 月度用水量与水费（近12个账单月）
+      show: true
+      show_states: true
+    graph_span: 1year
+    series:
+      - entity: sensor.chengdu_zi_lai_shui_zhang_dan_ming_xi
+        name: 用水量 m³
+        type: column
+        color: '#0a6cff'
+        data_generator: |
+          return (entity.attributes.bills || []).slice().reverse()
+            .filter(e => e.usage_m3 != null)
+            .map(e => [new Date(e.month + '-01').getTime(), e.usage_m3]);
+      - entity: sensor.chengdu_zi_lai_shui_zhang_dan_ming_xi
+        name: 水费 ¥
+        type: line
+        color: '#0c8a6e'
+        stroke_width: 2
+        extend_to: false
+        data_generator: |
+          return (entity.attributes.bills || []).slice().reverse()
+            .filter(e => e.charge_cny != null)
+            .map(e => [new Date(e.month + '-01').getTime(), e.charge_cny]);
+    apex_config:
+      chart:
+        height: 220
+      xaxis:
+        type: datetime
+        labels:
+          style:
+            fontSize: 11px
+          datetimeFormatter:
+            month: yy-MM
+      legend:
+        fontSize: 12px
+      plotOptions:
+        bar:
+          columnWidth: 55%
+      tooltip:
+        shared: true
+        x:
+          format: yyyy-MM
+    card_mod:
+      style: |
+        #header__title {
+          font-size: 13px !important;
+        }
