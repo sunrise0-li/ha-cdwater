@@ -1,0 +1,49 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "成都自来水",
+        "description": "填写 9 位水费用户号（网上营业厅/微信公众号查费页面上的户号）",
+        "data": {
+          "kh": "9 位用户号",
+          "name": "备注名称（可选）",
+          "scan_interval": "刷新间隔（小时，频繁查询可能触发 WAF）",
+          "ocr_url": "OCR 服务地址（sidecar 容器，默认 http://192.168.50.10:18420/ocr）"
+        }
+      },
+      "init": {
+        "title": "成都自来水选项",
+        "data": {
+          "scan_interval": "刷新间隔（小时）"
+        }
+      }
+    },
+    "error": {
+      "invalid_kh": "用户号必须是 9 位数字"
+    },
+    "abort": {
+      "already_configured": "该用户号已配置"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "成都自来水选项",
+        "data": {
+          "scan_interval": "刷新间隔（小时）"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "prepaid_balance": {"name": "预付费余额"},
+      "arrears": {"name": "共计欠费"},
+      "bill_month": {"name": "上期账单月"},
+      "bill_usage": {"name": "上期用水量"},
+      "bill_charge": {"name": "上期水费"},
+      "bill_reading": {"name": "本期表底数"},
+      "bill_history": {"name": "账单明细"}
+    }
+  }
+}

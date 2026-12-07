@@ -1,0 +1,9 @@
+{
+  "domain": "cdwater",
+  "name": "Chengdu Water",
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": ["http"],
+  "iot_class": "cloud_polling",
+  "version": "0.3.0"
+}

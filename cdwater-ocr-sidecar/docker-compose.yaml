@@ -1,0 +1,11 @@
+services:
+  cdwater-ocr:
+    build:
+      context: .
+      args:
+        PYTHON_IMAGE: docker.1ms.run/library/python:3.12-slim
+    container_name: cdwater-ocr
+    restart: unless-stopped
+    ports:
+      - "18420:18420"
+    mem_limit: 600m

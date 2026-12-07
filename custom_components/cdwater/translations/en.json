@@ -1,0 +1,49 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Chengdu Water",
+        "description": "Enter the 9-digit water account number from the online bill inquiry page.",
+        "data": {
+          "kh": "Account number (9 digits)",
+          "name": "Display name (optional)",
+          "scan_interval": "Update interval (hours; frequent queries may trigger WAF)",
+          "ocr_url": "OCR service URL (sidecar container, default http://192.168.50.10:18420/ocr)"
+        }
+      },
+      "init": {
+        "title": "Chengdu Water options",
+        "data": {
+          "scan_interval": "Update interval (hours)"
+        }
+      }
+    },
+    "error": {
+      "invalid_kh": "The account number must be exactly 9 digits"
+    },
+    "abort": {
+      "already_configured": "This account number is already configured"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Chengdu Water options",
+        "data": {
+          "scan_interval": "Update interval (hours)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "prepaid_balance": {"name": "预付费余额"},
+      "arrears": {"name": "共计欠费"},
+      "bill_month": {"name": "上期账单月"},
+      "bill_usage": {"name": "上期用水量"},
+      "bill_charge": {"name": "上期水费"},
+      "bill_reading": {"name": "本期表底数"},
+      "bill_history": {"name": "账单明细"}
+    }
+  }
+}
