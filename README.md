@@ -77,39 +77,151 @@ cdwater:
 
 ## 卡片示例
 
+实际效果（深色主题，mushroom + apexcharts-card）：
+
+![水费看板卡片](examples/screenshot.png)
+
+完整卡片配置见 [`examples/water-card.yaml`](examples/water-card.yaml)：
+上行 6 张 mushroom 数字卡（余额 / 欠费状态红绿 / 用水量 / 水费 / 表底数 / 账单月），
+下行近 12 个账单月「用水量柱 + 水费线」合并图。
+
+<details>
+<summary>展开查看完整 YAML</summary>
+
 ```yaml
+# 成都自来水费看板卡片（照燃气卡风格）
+# 布局：上行 = 左侧 2×2 mushroom 数字卡 + 右侧 2 张信息卡（全部 zoom 0.6、等高紧凑）
+#       下行 = 近 12 个账单月：用水量（柱）+ 水费（折线）
+# 注意：line 系列的 extend_to: false 必须保留，删掉后 tooltip 会只显示用水量一行
 type: vertical-stack
 cards:
   - type: horizontal-stack
     cards:
-      - type: custom:mushroom-template-card
-        entity: sensor.xxx_prepaid_balance
-        primary: 预付费余额
-        secondary: "{{ states('sensor.xxx_prepaid_balance') }} 元"
-        card_mod: { style: ":host { zoom: 0.75; }" }
-      - type: custom:mushroom-template-card
-        entity: sensor.xxx_arrears
-        primary: 共计欠费
-        secondary: "{{ states('sensor.xxx_arrears') }} 元"
-        card_mod: { style: ":host { zoom: 0.75; }" }
+      # 左侧：2 行 × 2 卡（horizontal-stack 保证与右侧卡片同高同尺寸）
+      - type: vertical-stack
+        cards:
+          - type: horizontal-stack
+            cards:
+              - type: custom:mushroom-template-card
+                entity: sensor.xxx_prepaid_balance
+                primary: '{{ states(entity) }} 元'
+                secondary: 预付费余额
+                icon: mdi:wallet
+                icon_color: blue
+                tap_action:
+                  action: more-info
+              - type: custom:mushroom-template-card
+                entity: sensor.xxx_arrears
+                primary: '{{ states(entity) }} 元'
+                secondary: "{{ '欠费' if states(entity) | float(0) > 0 else '已缴清' }}"
+                icon: "{{ 'mdi:alert-circle' if states(entity) | float(0) > 0 else 'mdi:check-circle' }}"
+                icon_color: "{{ 'red' if states(entity) | float(0) > 0 else 'green' }}"
+                tap_action:
+                  action: more-info
+          - type: horizontal-stack
+            cards:
+              - type: custom:mushroom-template-card
+                entity: sensor.xxx_bill_usage
+                primary: '{{ states(entity) }} m³'
+                secondary: 上期用水量
+                icon: mdi:water
+                icon_color: orange
+                tap_action:
+                  action: more-info
+              - type: custom:mushroom-template-card
+                entity: sensor.xxx_bill_charge
+                primary: '{{ states(entity) }} 元'
+                secondary: 上期水费
+                icon: mdi:currency-cny
+                icon_color: amber
+                tap_action:
+                  action: more-info
+        card_mod:
+          style: |
+            :host {
+              flex: 2 !important;
+              zoom: 0.6;
+            }
+      # 右侧：2 张信息卡竖排
+      - type: vertical-stack
+        cards:
+          - type: custom:mushroom-template-card
+            entity: sensor.xxx_bill_reading
+            primary: '{{ states(entity) }} m³'
+            secondary: 本期表底数
+            icon: mdi:counter
+            icon_color: teal
+            tap_action:
+              action: more-info
+          - type: custom:mushroom-template-card
+            entity: sensor.xxx_bill_month
+            primary: '{{ states(entity) }}'
+            secondary: 上期账单月
+            icon: mdi:calendar-month
+            icon_color: blue
+            tap_action:
+              action: more-info
+        card_mod:
+          style: |
+            :host {
+              flex: 1 !important;
+              zoom: 0.6;
+            }
+  # 月度趋势：柱状（用水量）+ 折线（水费）
   - type: custom:apexcharts-card
-    header: { title: 近12个月用水量/水费, show: true }
-    graph_span: 400d
+    header:
+      title: 月度用水量与水费（近12个账单月）
+      show: true
+      show_states: true
+    graph_span: 1year
     series:
       - entity: sensor.xxx_bill_history
-        attribute: bills
-        data_generator: |
-          return entity.attributes.bills.map(b => ({x: b.meter_date.replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3'), y: b.usage_m3}));
+        name: 用水量 m³
         type: column
-        name: 用水量
-      - entity: sensor.xxx_bill_history
-        attribute: bills
+        color: '#0a6cff'
         data_generator: |
-          return entity.attributes.bills.map(b => ({x: b.meter_date.replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3'), y: b.charge_cny}));
+          return (entity.attributes.bills || []).slice().reverse()
+            .filter(e => e.usage_m3 != null)
+            .map(e => [new Date(e.month + '-01').getTime(), e.usage_m3]);
+      - entity: sensor.xxx_bill_history
+        name: 水费 ¥
         type: line
-        name: 水费
-        extend_to: false   # 必须加，否则 tooltip 索引错位
+        color: '#0c8a6e'
+        stroke_width: 2
+        extend_to: false
+        data_generator: |
+          return (entity.attributes.bills || []).slice().reverse()
+            .filter(e => e.charge_cny != null)
+            .map(e => [new Date(e.month + '-01').getTime(), e.charge_cny]);
+    apex_config:
+      chart:
+        height: 220
+      xaxis:
+        type: datetime
+        labels:
+          style:
+            fontSize: 11px
+          datetimeFormatter:
+            month: yy-MM
+      legend:
+        fontSize: 12px
+      plotOptions:
+        bar:
+          columnWidth: 55%
+      tooltip:
+        shared: true
+        x:
+          format: yyyy-MM
+    card_mod:
+      style: |
+        #header__title {
+          font-size: 13px !important;
+        }
 ```
+
+> `sensor.xxx_*` 按你 HA 里的实际实体 ID 替换（实体详情页可查看）。
+
+</details>
 
 ## 探测/调试工具
 
