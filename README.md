@@ -67,8 +67,8 @@ curl http://<主机IP>:18420/health    # 应返回 {"status": "ok"}
 cdwater:
   ocr_url: http://192.168.50.100:18420/ocr
   accounts:
-    - kh: "619314928"
-      name: 世茂水费        # 可选，设备备注名
+    - kh: "619xxxxxx"
+      name: 水费        # 可选，设备备注名
       scan_interval: 6      # 刷新间隔（小时）
 ```
 
