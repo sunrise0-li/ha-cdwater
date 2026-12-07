@@ -22,8 +22,8 @@ cards:
               - type: custom:mushroom-template-card
                 entity: sensor.chu_fang_cheng_du_zi_lai_shui_gong_ji_qian_fei
                 primary: '{{ states(entity) }} 元'
-                secondary: 共计欠费
-                icon: mdi:cash-remove
+                secondary: '{{ ''欠费'' if states(entity) | float(0) > 0 else ''已缴清'' }}'
+                icon: "{{ 'mdi:alert-circle' if states(entity) | float(0) > 0 else 'mdi:check-circle' }}"
                 icon_color: "{{ 'red' if states(entity) | float(0) > 0 else 'green' }}"
                 tap_action:
                   action: more-info
@@ -68,22 +68,6 @@ cards:
             secondary: 上期账单月
             icon: mdi:calendar-month
             icon_color: blue
-            tap_action:
-              action: more-info
-          - type: custom:mushroom-template-card
-            entity: sensor.chu_fang_cheng_du_zi_lai_shui_zhang_dan_ming_xi
-            primary: >-
-              {% set bills = state_attr(entity, 'bills') or [] %}
-              {{ bills[0].status if bills else '未知' }}
-            secondary: 缴费状态
-            icon: >-
-              {% set bills = state_attr(entity, 'bills') or [] %}
-              {% set st = bills[0].status if bills else '' %}
-              {{ 'mdi:check-circle' if '未' not in st else 'mdi:alert-circle' }}
-            icon_color: >-
-              {% set bills = state_attr(entity, 'bills') or [] %}
-              {% set st = bills[0].status if bills else '' %}
-              {{ 'green' if '未' not in st else 'red' }}
             tap_action:
               action: more-info
         card_mod:
